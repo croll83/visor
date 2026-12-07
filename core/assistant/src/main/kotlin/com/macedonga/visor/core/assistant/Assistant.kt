@@ -497,6 +497,10 @@ class Assistant(
         // The glasses' tool descriptions from tools/list, by name, and when to ask again after no answer.
         val described = ConcurrentHashMap<String, ToolDescription>()
         @Volatile var describeAgainAt = 0L
+        // The tools the Display named on its last turn that named any (ev57 field 54), null before one: Live AI's
+        // interaction names none. And when Live AI may ask tools/list again after no answer.
+        @Volatile var advertised: List<String>? = null
+        @Volatile var liveDescribeAgainAt = 0L
         // The Display's interactions for questions typed in the app, to the app's turn for each.
         val typedOf = ConcurrentHashMap<String, String>()
         // Each start interaction's MMAI_ONFRAME_KILLSWITCH (field 41), for the photo log.
@@ -1107,6 +1111,7 @@ class Assistant(
         m[8].asText().takeIf { it.isNotBlank() && !l.streamIds.containsKey(interaction) }?.let { l.streamIds[interaction] = it }
         l.simplified = m[30] != false
         val visual = Visual.from(m)
+        if (display() && m[54] is List<*>) l.advertised = advertised(m)
         say("Heard \"$transcript\" (request ${describe(body)}, understanding ${describeRead(m[2])})")
         // The question typed in the app: no audio, and the model answers it whatever the glasses made of it.
         claimTyped(l, interaction, transcript)?.let { turn ->
@@ -1287,8 +1292,33 @@ class Assistant(
     /** The Display's own tools for this turn, as Meta's server names them (ev57 field 54). */
     private fun toolbox(l: Link, m: Map<Int, Any?>): GlassesToolbox? {
         if (!display()) return null
-        val advertised = (m[54] as? List<*>).orEmpty().flatMap { server -> (server.asStruct()[2] as? List<*>).orEmpty().map { it.asText() } }
-        return glassesToolbox(advertised, { full, input -> glassesCall(l, full, input) }, { names -> describeTools(l, names) })
+        return glassesToolbox(advertised(m), { full, input -> glassesCall(l, full, input) }, { names -> describeTools(l, names) })
+    }
+
+    private fun advertised(m: Map<Int, Any?>): List<String> =
+        (m[54] as? List<*>).orEmpty().flatMap { server -> (server.asStruct()[2] as? List<*>).orEmpty().map { it.asText() } }
+
+    /**
+     * The Display's tools for Live AI, whose START_INTERACTION names none: those of the last turn, or before any turn
+     * the ones Visor knows from the glasses' tools/list, without the camera, which Live AI already streams.
+     */
+    private suspend fun liveToolbox(l: Link): GlassesToolbox? {
+        if (!display()) return null
+        if (l.advertised == null && System.currentTimeMillis() >= l.liveDescribeAgainAt) {
+            // Without the tools Live AI still runs: a link gone here is not the session's failure.
+            val json = try {
+                mcp(l, "tools/list", JSONObject(), LIVE_DESCRIBE_WAIT_MS)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            val names = json?.let(::liveToolNames).orEmpty()
+            if (names.isEmpty()) l.liveDescribeAgainAt = System.currentTimeMillis() + DESCRIBE_RETRY_MS
+            else if (l.advertised == null) l.advertised = names
+            say("Live AI: the glasses listed ${names.size} tools it knows")
+        }
+        return glassesToolbox(l.advertised.orEmpty(), { full, input -> glassesCall(l, full, input) }, { names -> describeTools(l, names) })
     }
 
     /**
@@ -1348,7 +1378,7 @@ class Assistant(
 
     /**
      * A tool call on the glasses: ev311 {1 jsonContent} with a JSON-RPC id, answered by ev312 with the same id. Only
-     * while the turn is open, which is while the model is asked.
+     * while the turn is open, which is while the model is asked, or during Live AI.
      */
     private suspend fun glassesCall(l: Link, full: String, input: JSONObject): ToolResult {
         if (l.m0 == null) return ToolResult("the glasses are not connected", true)
@@ -1568,8 +1598,9 @@ class Assistant(
         val image = runCatching { liveFrame() }.getOrNull()?.let { toModelJpeg(it) }
         if (image != null) keepPhoto(sub, image)
         var problem = ""
+        val glasses = liveToolbox(l)
         val reply = try {
-            brain.answer(initialQuestion, spoken(l), pastOf(sub), image, liveAiNote(), audio = audio, fallbackQuestion = question)
+            brain.answer(initialQuestion, spoken(l), pastOf(sub), image, liveAiNote(), glasses = glasses, audio = audio, fallbackQuestion = question)
         } catch (error: Exception) {
             problem = error.why()
             Reply(fallback(spoken(l)))
@@ -1601,7 +1632,7 @@ class Assistant(
                     if (liveAiDetailed()) LIVE_AI_DETAILED else LIVE_AI_BRIEF
             else -> liveAiNote()
         }
-        val toolset = brain.liveTools(locale, note, hasCamera = hasCamera, capturePhoto = capturePhoto)
+        val toolset = brain.liveTools(locale, note, glasses = link?.let { liveToolbox(it) }, hasCamera = hasCamera, capturePhoto = capturePhoto)
         val session = LiveModelSession(scope, c, locale, toolset, LiveAudioPlayout(), frameGrabber, onSessionFailed = { onFailed() })
         session.start()
         return session
@@ -2350,6 +2381,8 @@ class Assistant(
         // A turn waits this long at most for the glasses to describe tools it has not seen.
         const val DESCRIBE_WAIT_MS = 1_500L
         const val DESCRIBE_RETRY_MS = 60_000L
+        // Live AI's start waits this long at most for the glasses' tools/list, before any turn named them.
+        const val LIVE_DESCRIBE_WAIT_MS = 3_000L
         const val INTENT_WAIT_MS = 5_000L
         // How long a question typed in the app waits for the Display to start it, then to ask it.
         const val TYPED_WAIT_MS = 5_000L

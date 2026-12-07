@@ -5,8 +5,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /*
- * The Display's own tools, offered to the model for one turn. Meta's server names them on ev57 field 54; a call goes
- * out as ev311 tools/call and comes back on ev312, with ev387 only acknowledging it. Names and help are Visor's own.
+ * The Display's own tools, offered to the model for one turn or a Live AI session. Meta's server names them on ev57
+ * field 54, and Live AI gets the last turn's or the known ones from the glasses' tools/list. A call goes out as ev311
+ * tools/call and comes back on ev312, with ev387 only acknowledging it. Names and help are Visor's own.
  */
 
 /**
@@ -121,6 +122,16 @@ internal fun toolDescriptions(json: String): Map<String, ToolDescription> {
         out.putIfAbsent(name.substringAfterLast('.'), d)
     }
     return out
+}
+
+/**
+ * The tools in a tools/list answer that Visor knows, as the glasses named them, for Live AI: the runtime lists more than
+ * Meta's server offers, and the camera is Live AI's own stream.
+ */
+internal fun liveToolNames(json: String): List<String> {
+    val tools = runCatching { JSONObject(json).optJSONObject("result")?.optJSONArray("tools") }.getOrNull() ?: return emptyList()
+    return (0 until tools.length()).mapNotNull { tools.optJSONObject(it)?.optString("name")?.takeIf { n -> n.isNotEmpty() } }
+        .filter { n -> n.substringAfterLast('.').let { it in KNOWN && it != "camera_capture" } }
 }
 
 private fun schema(known: Known): JSONObject {
