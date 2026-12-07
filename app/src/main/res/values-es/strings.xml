@@ -658,6 +658,9 @@
     <string name="ai_lines_model">Modelo para el resumen del día</string>
     <string name="ai_same_model">El mismo modelo</string>
     <string name="ai_live_same_sub">Reconocimiento de voz y el modelo de arriba</string>
+    <string name="ai_live_phrases">Frases que inician Live AI</string>
+    <string name="ai_live_phrases_sub">En Meta Ray-Ban Display, “Hey Meta” seguido solo de una de estas frases inicia Live AI, aunque las gafas la entiendan de otra forma. Una frase por línea.</string>
+    <string name="ai_live_phrases_none">Ninguna</string>
     <string name="ai_live_audio_sub">Modelo de audio en directo</string>
     <string name="ai_section_answers">Cómo responde</string>
     <string name="ai_voice">Voz</string>

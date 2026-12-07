@@ -33,6 +33,7 @@ import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.CancellationException
@@ -57,6 +58,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -501,6 +503,8 @@ class Assistant(
         // interaction names none. And when Live AI may ask tools/list again after no answer.
         @Volatile var advertised: List<String>? = null
         @Volatile var liveDescribeAgainAt = 0L
+        // While a set phrase's IN:START_LIVE_AI waits on the Display, so a second one is not sent.
+        val liveAiAsked = AtomicBoolean()
         // The Display's interactions for questions typed in the app, to the app's turn for each.
         val typedOf = ConcurrentHashMap<String, String>()
         // Each start interaction's MMAI_ONFRAME_KILLSWITCH (field 41), for the photo log.
@@ -1126,6 +1130,20 @@ class Assistant(
         val intent = m[23].asText().ifEmpty { nlu[1].asText() }
         val slots = m[26] as? Map<*, *> ?: nlu[4]
         say("Understood $intent, slots ${deep(slots)}")
+        // Words for Live AI that the glasses took for something else, when their words are the wearer's: the Display
+        // gets IN:START_LIVE_AI back and starts it, and the question goes on as usual if it does not.
+        val ownWords = !l.foreign && (store.config.value.speechLanguage.isEmpty() || chosenLocale() != null)
+        if (intent != "IN:START_LIVE_AI" && ownWords && wantsLiveAi(l, interaction, transcript)) {
+            scope.launch { if (!startLiveAi(l, interaction, transcript)) route(l, interaction, transcript, m, body, intent, slots, visual) }
+            return
+        }
+        route(l, interaction, transcript, m, body, intent, slots, visual)
+    }
+
+    /** A question past the typed and Live AI checks: the model, the phone's own words, or the glasses' understanding. */
+    private fun route(
+        l: Link, interaction: String, transcript: String, m: Map<Int, Any?>, body: ByteArray, intent: String, slots: Any?, visual: Visual,
+    ) {
         if (wantAudio() && awaitingReply?.takeIf { System.currentTimeMillis() < it.until } == null) {
             if (intent == "IN:START_LIVE_AI" || (intent == "IN:WAKE_WORD" && interaction in l.closed)) {
                 doneWithoutModel(intent)
@@ -1164,6 +1182,7 @@ class Assistant(
                 l.heard.remove(mic)
                 l.words.remove(mic)
                 if (own.isNullOrEmpty()) say("The phone heard nothing; answering the glasses' words") else say("Heard \"$own\" myself")
+                if (!own.isNullOrEmpty() && wantsLiveAi(l, interaction, own) && startLiveAi(l, interaction, own)) return@launch
                 answer(l, interaction, own?.takeIf { it.isNotEmpty() } ?: transcript, visual)
             }
             return
@@ -1185,6 +1204,7 @@ class Assistant(
                     return@launch speakTurn(l, interaction, "", "Tell the wearer you did not catch the question.")
                 }
                 say("Heard \"$text\" myself, in $language")
+                if (wantsLiveAi(l, interaction, text) && startLiveAi(l, interaction, text)) return@launch
                 dispatch(l, interaction, text, "", null, visual, body, glasses)
             }
             return
@@ -1407,22 +1427,53 @@ class Assistant(
      * as they sent it. True when they ran it and the wearer hears it done; false leaves the turn to the model.
      */
     private suspend fun handOver(l: Link, interaction: String, transcript: String, body: ByteArray, intent: String): Boolean {
-        val m0 = l.m0 ?: return false
         val raw = Thrift.rawStruct(body, 55) ?: return false
-        val requestId = UUID.randomUUID().toString()
-        val answer = CompletableDeferred<Pair<Boolean, String>>()
-        l.handovers[requestId] = answer
-        val (done, message) = try {
-            sendNetEvent(l, m0, netEvent(EV_REMOTE_INTENT_REQUEST, ThriftWriter().str(1, requestId).str(2, interaction).struct(3, raw).done()))
-            withTimeoutOrNull(INTENT_WAIT_MS) { answer.await() } ?: (false to "no answer")
-        } finally {
-            l.handovers.remove(requestId)
-        }
+        val (done, message) = intentRequest(l, interaction, raw)
         say("Glasses intent $intent handed back: ${if (done) "done" else "not done"} ($message)")
         if (!done) return false
         if (diary.turn(interaction) == null) record(TurnRecord(interaction, System.currentTimeMillis(), transcript))
         speakTurn(l, interaction, transcript, "Tell the wearer in two or three words that it is done.")
         return true
+    }
+
+    /** ev380 with the OnDeviceIntent [raw], and the glasses' ev381: whether they ran it, and their message. */
+    private suspend fun intentRequest(l: Link, interaction: String, raw: ByteArray): Pair<Boolean, String> {
+        val m0 = l.m0 ?: return false to "not connected"
+        val requestId = UUID.randomUUID().toString()
+        val answer = CompletableDeferred<Pair<Boolean, String>>()
+        l.handovers[requestId] = answer
+        return try {
+            sendNetEvent(l, m0, netEvent(EV_REMOTE_INTENT_REQUEST, ThriftWriter().str(1, requestId).str(2, interaction).struct(3, raw).done()))
+            withTimeoutOrNull(INTENT_WAIT_MS) { answer.await() } ?: (false to "no answer")
+        } finally {
+            l.handovers.remove(requestId)
+        }
+    }
+
+    /** Whether [words], the wearer's whole question, are a phrase set for Live AI that Visor may start it for. */
+    private fun wantsLiveAi(l: Link, interaction: String, words: String): Boolean =
+        display() && !liveAi.active && !l.liveAiAsked.get() && interaction !in l.partnerTurns && !l.byPhrase.containsKey(interaction) &&
+            awaitingReply?.takeIf { System.currentTimeMillis() < it.until } == null &&
+            isLiveAiPhrase(withoutWakeWord(words), store.config.value.liveAiPhrases)
+
+    /**
+     * Live AI asked for in a set phrase: IN:START_LIVE_AI, as an OnDeviceIntent {1 name}, goes back to the Display, which
+     * switches the session to Live AI itself (ev289). True once it has; false leaves the question to go on as usual.
+     */
+    private suspend fun startLiveAi(l: Link, interaction: String, words: String): Boolean {
+        if (!l.liveAiAsked.compareAndSet(false, true)) return false
+        val waiting = scope.launch { holdOn(l, interaction) }
+        try {
+            val (done, message) = intentRequest(l, interaction, ThriftWriter().str(1, "IN:START_LIVE_AI").done())
+            // ev381 done is not the switch, and a lost ev381 can hide one: only ev289 tells.
+            val switched = done && withTimeoutOrNull(LIVE_AI_SWITCH_MS) { liveAi.phase.first { it != LiveAiPhase.OFF } } != null
+            val started = switched || liveAi.active
+            say("Live AI asked for in words (\"$words\"): ${if (started) "started" else "not started, the question goes on"} ($message)")
+            return started
+        } finally {
+            waiting.cancel()
+            l.liveAiAsked.set(false)
+        }
     }
 
     /** Speak, as this interaction's answer, a sentence the model writes from [what] in the glasses' language. */
@@ -2384,6 +2435,8 @@ class Assistant(
         // Live AI's start waits this long at most for the glasses' tools/list, before any turn named them.
         const val LIVE_DESCRIBE_WAIT_MS = 3_000L
         const val INTENT_WAIT_MS = 5_000L
+        // After the Display ran IN:START_LIVE_AI, how long its switch to Live AI (ev289) may take.
+        const val LIVE_AI_SWITCH_MS = 3_000L
         // How long a question typed in the app waits for the Display to start it, then to ask it.
         const val TYPED_WAIT_MS = 5_000L
         // Some pairs send the question's photo on "Sharing" just before it; a low-res one is about 13 KB.

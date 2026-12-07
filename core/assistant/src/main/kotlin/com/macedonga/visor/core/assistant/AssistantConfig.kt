@@ -50,6 +50,8 @@ data class AssistantConfig(
     val liveBaseUrl: String = "https://api.openai.com/v1",
     val liveModel: String = "",
     val liveVoice: String = "",
+    // Phrases, one a line, that start Live AI on a Display whose own understanding took them for something else; off while empty.
+    val liveAiPhrases: String = "",
     // Questions the wearer's own wake phrase starts go to this OpenAI-compatible server instead (#100); off while empty.
     val phraseBaseUrl: String = "",
     val phraseApiKey: String = "",
@@ -319,6 +321,7 @@ class AssistantConfigStore(context: Context) {
             .putString("live_base_url", next.liveBaseUrl)
             .putString("live_model", next.liveModel)
             .putString("live_voice", next.liveVoice)
+            .putString("live_ai_phrases", next.liveAiPhrases)
             .apply()
         _config.value = next
     }
@@ -367,6 +370,7 @@ class AssistantConfigStore(context: Context) {
             liveBaseUrl = liveBaseUrl,
             liveModel = prefs.getString("live_model", d.liveModel).orEmpty(),
             liveVoice = prefs.getString("live_voice", d.liveVoice).orEmpty(),
+            liveAiPhrases = prefs.getString("live_ai_phrases", d.liveAiPhrases).orEmpty(),
         )
     }
 

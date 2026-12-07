@@ -172,7 +172,7 @@ class Backups @Inject constructor(
             // The speech service's and Live AI's keys stay out unless explicitly encrypted, like the model's.
             .put("tts", a.tts.name).put("ttsBaseUrl", a.ttsBaseUrl).put("ttsModel", a.ttsModel).put("ttsVoice", a.ttsVoice)
             .put("liveProvider", a.liveProvider?.name.orEmpty()).put("liveBaseUrl", a.liveBaseUrl)
-            .put("liveModel", a.liveModel).put("liveVoice", a.liveVoice)
+            .put("liveModel", a.liveModel).put("liveVoice", a.liveVoice).put("liveAiPhrases", a.liveAiPhrases)
             .put("phraseBaseUrl", a.phraseBaseUrl).put("phraseModel", a.phraseModel)
         if (includeKeys) {
             assistantJson
@@ -410,6 +410,7 @@ class Backups @Inject constructor(
                     liveBaseUrl = o.optString("liveBaseUrl", it.liveBaseUrl),
                     liveModel = o.optString("liveModel", it.liveModel),
                     liveVoice = o.optString("liveVoice", it.liveVoice),
+                    liveAiPhrases = o.optString("liveAiPhrases", it.liveAiPhrases),
                 )
             }
             if (encrypted) {

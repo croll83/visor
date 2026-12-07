@@ -2,6 +2,7 @@ package com.macedonga.visor.core.assistant
 
 import android.content.Context
 import com.macedonga.visor.core.protocol.ThriftWriter
+import java.text.Normalizer
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
@@ -299,4 +300,11 @@ internal class LiveAi(
         const val AIR_SESSION_MS = 20_000
         const val MAX_EARLY_CHUNKS = 400
     }
+}
+
+/** Whether [words], a whole question without its wake phrase, are one of [phrases] (one a line), ignoring case, spaces and punctuation. */
+internal fun isLiveAiPhrase(words: String, phrases: String): Boolean {
+    fun key(s: String) = Normalizer.normalize(s, Normalizer.Form.NFC).lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{M}\\p{N}]+"), "")
+    val heard = key(words)
+    return heard.isNotEmpty() && phrases.lineSequence().any { key(it) == heard }
 }

@@ -365,6 +365,14 @@ fun AssistantSettingsScreen(open: (NavKey) -> Unit, model: AssistantViewModel = 
                             onClick = { sheet = "live_voice" },
                         )
                     } else null,
+                    {
+                        ValueRow(
+                            stringResource(R.string.ai_live_phrases),
+                            config.liveAiPhrases.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
+                                .ifEmpty { stringResource(R.string.ai_live_phrases_none) },
+                            onClick = { sheet = "live_phrases" },
+                        )
+                    },
                 )
             }
         }
@@ -597,6 +605,11 @@ fun AssistantSettingsScreen(open: (NavKey) -> Unit, model: AssistantViewModel = 
         "url" -> TextSheet(
             stringResource(R.string.ai_base_url), config.baseUrl, onSave = { url -> model.store.update { it.copy(baseUrl = url.trim()) } },
             onDismiss = { sheet = null }, keyboard = KeyboardType.Uri, valid = ::isWebAddress,
+        )
+        "live_phrases" -> TextSheet(
+            stringResource(R.string.ai_live_phrases), config.liveAiPhrases,
+            onSave = { text -> model.store.update { it.copy(liveAiPhrases = text.trim()) } },
+            onDismiss = { sheet = null }, sub = stringResource(R.string.ai_live_phrases_sub), singleLine = false,
         )
         "instructions" -> TextSheet(
             stringResource(R.string.ai_instructions), config.instructions, onSave = { text -> model.store.update { it.copy(instructions = text) } },

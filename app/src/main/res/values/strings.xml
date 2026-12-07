@@ -671,6 +671,9 @@
     <string name="ai_lines_model">Day summary model</string>
     <string name="ai_same_model">Same model</string>
     <string name="ai_live_same_sub">Speech recognition and the model above</string>
+    <string name="ai_live_phrases">Phrases that start Live AI</string>
+    <string name="ai_live_phrases_sub">On Meta Ray-Ban Display, “Hey Meta” and just one of these phrases starts Live AI, even when the glasses take it for something else. One phrase a line.</string>
+    <string name="ai_live_phrases_none">None</string>
     <string name="ai_live_audio_sub">Live audio model</string>
     <string name="ai_section_answers">How it answers</string>
     <string name="ai_voice">Voice</string>

@@ -648,6 +648,9 @@
     <string name="ai_lines_model">每日摘要所用模型</string>
     <string name="ai_same_model">与上面相同</string>
     <string name="ai_live_same_sub">使用语音识别与上方模型</string>
+    <string name="ai_live_phrases">启动 Live AI 的短语</string>
+    <string name="ai_live_phrases_sub">在 Meta Ray-Ban Display 上，说“Hey Meta”后只说其中一个短语即可启动 Live AI，即使眼镜把它理解为别的意思。每行一个短语。</string>
+    <string name="ai_live_phrases_none">无</string>
     <string name="ai_live_audio_sub">实时语音模型</string>
     <string name="ai_section_answers">回答方式</string>
     <string name="ai_voice">语音</string>

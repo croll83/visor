@@ -695,6 +695,9 @@
     <string name="ai_lines_model">Модель для сводок дня</string>
     <string name="ai_same_model">Та же модель</string>
     <string name="ai_live_same_sub">Распознавание речи и модель выше</string>
+    <string name="ai_live_phrases">Фразы для запуска Live AI</string>
+    <string name="ai_live_phrases_sub">На Meta Ray-Ban Display «Hey Meta» и только одна из этих фраз запускают Live AI, даже если очки поняли её иначе. Одна фраза на строку.</string>
+    <string name="ai_live_phrases_none">Нет</string>
     <string name="ai_live_audio_sub">Голосовая модель реального времени</string>
     <string name="ai_section_answers">Как отвечает</string>
     <string name="ai_voice">Голос</string>
