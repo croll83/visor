@@ -507,7 +507,7 @@
     <string name="kit_scope_name_launch">Страницы и приложения</string>
     <string name="kit_scope_launch">Открывать любую веб-страницу или приложение на дисплее, кроме приложений камеры</string>
     <string name="kit_scope_name_location">Местоположение</string>
-    <string name="kit_scope_location">Узнавать, где находится телефон, каждый раз по запросу: координаты и точность. Не следит за вами постоянно</string>
+    <string name="kit_scope_location">Узнавать, где находится телефон, когда приложение спросит, и так часто, как оно захочет: координаты и точность. Сам Visor ничего не отправляет</string>
     <string name="kit_scope_voice">Отвечать на вопросы очкам, в которых оно названо</string>
     <string name="kit_scope_assistant">Давать ассистенту инструменты, которыми он пользуется, отвечая вам</string>
     <string name="kit_scope_notify">Показывать уведомления на дисплее</string>

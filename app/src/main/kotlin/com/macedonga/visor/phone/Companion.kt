@@ -23,10 +23,12 @@ fun companionAssociated(context: Context): Boolean = runCatching {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) cdm.myAssociations.isNotEmpty() else cdm.associations.isNotEmpty()
 }.getOrDefault(false)
 
+/** One of Visor's activities is in front. Its foreground service alone does not count. */
+fun visorInFront(): Boolean = ActivityManager.RunningAppProcessInfo()
+    .also(ActivityManager::getMyMemoryState).importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+
 /** Android lets Visor open another app while one of its activities is in front, or as the glasses' companion. */
-fun mayOpenApps(context: Context): Boolean = ActivityManager.RunningAppProcessInfo()
-    .also(ActivityManager::getMyMemoryState).importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND ||
-    companionAssociated(context)
+fun mayOpenApps(context: Context): Boolean = visorInFront() || companionAssociated(context)
 
 /** Asks once per pair, the first time Visor is in front with it connected; Phone access asks again at any time. */
 fun askCompanionOnce(context: Context, address: String, ask: (IntentSender) -> Unit) {

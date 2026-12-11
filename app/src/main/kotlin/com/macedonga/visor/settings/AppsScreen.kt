@@ -265,7 +265,9 @@ private fun NewClientSheet(onDismiss: () -> Unit, onCreate: (String, Set<Scope>,
             SheetField(name, { name = it }, hint = stringResource(R.string.settings_kit_client_name), focus = true)
             Spacer(Modifier.height(8.dp))
             for (scope in KitConsentActivity.KNOWN) {
-                ToggleRow(scopeName(scope), scope in scopes, { scopes = if (it) scopes + scope else scopes - scope })
+                // What the scopes that tell where the wearer is, or open anything, do: the name alone does not say.
+                val sub = if (scope in EXPLAINED) KitConsentActivity.SCOPE_TEXT[scope]?.let { stringResource(it) } else null
+                ToggleRow(scopeName(scope), scope in scopes, { scopes = if (it) scopes + scope else scopes - scope }, sub = sub)
             }
             Spacer(Modifier.height(8.dp))
             SheetField(webhook, { webhook = it }, hint = stringResource(R.string.settings_kit_client_webhook), keyboard = KeyboardType.Uri)
@@ -332,6 +334,8 @@ private fun TokenRow(developer: DeveloperMode) {
         )
     }
 }
+
+private val EXPLAINED = setOf(Scope.MAPS, Scope.LAUNCH, Scope.LOCATION)
 
 @Composable
 private fun scopeName(scope: Scope): String = KitConsentActivity.SCOPE_NAME[scope]?.let { stringResource(it) } ?: scope.id
