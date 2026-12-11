@@ -2,15 +2,18 @@
 
 package com.macedonga.visor.outside
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import com.macedonga.visor.band.BandErrand
 import com.macedonga.visor.band.BandLink
 import com.macedonga.visor.band.BandRecord
 import com.macedonga.visor.band.BandState
 import com.macedonga.visor.band.Bands
 import com.macedonga.visor.connection.GlassesService
+import com.macedonga.visor.connection.PhonePosition
 import com.macedonga.visor.core.assistant.Assistant
 import com.macedonga.visor.core.assistant.DisplayToolException
 import com.macedonga.visor.core.assistant.DisplayToolProblem
@@ -72,6 +75,7 @@ import com.macedonga.visor.kit.protocol.Methods
 import com.macedonga.visor.kit.protocol.MotionRequest
 import com.macedonga.visor.kit.protocol.MotionSample
 import com.macedonga.visor.kit.protocol.MotionSource
+import com.macedonga.visor.kit.protocol.PhoneLocation
 import com.macedonga.visor.kit.protocol.Quaternion
 import com.macedonga.visor.kit.protocol.RawMessage
 import com.macedonga.visor.kit.protocol.SpeakRequest
@@ -86,6 +90,7 @@ import com.macedonga.visor.kit.server.Routes
 import com.macedonga.visor.pairs.KnownPair
 import com.macedonga.visor.pairs.Looks
 import com.macedonga.visor.pairs.Pairs
+import com.macedonga.visor.ui.allows
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Base64
 import javax.inject.Inject
@@ -140,6 +145,7 @@ class KitRoutes @Inject constructor(
     private val motion: GlassesMotion,
     private val briefing: BriefingCards,
     private val assistant: Provider<Assistant>,
+    private val position: PhonePosition,
 ) {
     fun routes(): Routes = Routes().apply {
         answer(Methods.GLASSES_STATUS) { _, _ -> glassesStatus(known()) }
@@ -283,6 +289,7 @@ class KitRoutes @Inject constructor(
             if (app.camera()) throw KitException(ErrorCode.REFUSED, "Visor does not open camera apps.", reason = "camera")
             displayTool("startApp", JSONObject().put("packageName", app.packageName.trim()))
         }
+        answer(Methods.PHONE_LOCATION) { _, _ -> phoneLocation() }
         stream(Topics.DISPLAY_LAYOUT_CLICKS) { caller, _ -> toolkit.clicks(caller.packageName) }
         stream(Topics.DISPLAY_CARDS_CLICKS) { caller, _ ->
             briefing.clicks.filter { it.card.app == caller.packageName }.map { CardClick(it.card.id, it.id, it.time) }
@@ -583,6 +590,38 @@ class KitRoutes @Inject constructor(
         return DisplayToolResult(result.text)
     }
 
+    /** Where the phone is, once: a fix taken now, else the last known one with its age. Nothing keeps running after. */
+    private suspend fun phoneLocation(): PhoneLocation {
+        if (!position.granted()) {
+            throw KitException(ErrorCode.UNSUPPORTED, "Visor may not use the phone's location. Allow Location in Visor, Settings > Phone access.", reason = "no_permission")
+        }
+        if (!position.enabled()) throw KitException(ErrorCode.FAILED, "Location is off in the phone's settings.", reason = "location_off")
+        val fresh = try {
+            position.freshFix(FIX_MS)
+        } catch (e: SecurityException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+        val fix = fresh ?: position.fix() ?: throw KitException(
+            ErrorCode.TIMEOUT,
+            "The phone found no position in time and knows none from before." + if (!context.allows(Manifest.permission.ACCESS_BACKGROUND_LOCATION)) {
+                " With Visor in the background, Android needs Location set to Allow all the time, in Visor, Settings > Phone access."
+            } else "",
+            reason = "no_fix",
+        )
+        return PhoneLocation(
+            latitude = fix.latitude,
+            longitude = fix.longitude,
+            accuracyM = fix.accuracy.takeIf { fix.hasAccuracy() },
+            timeMs = fix.time,
+            // From the boot clock: the fix's wall time can be off by the phone's clock changes.
+            ageMs = ((SystemClock.elapsedRealtimeNanos() - fix.elapsedRealtimeNanos) / 1_000_000).coerceAtLeast(0),
+            bearing = fix.bearing.takeIf { fix.hasBearing() },
+            speedMps = fix.speed.takeIf { fix.hasSpeed() },
+        )
+    }
+
     private fun checked(problem: String?) {
         if (problem != null) throw KitException(ErrorCode.INVALID_PARAMS, problem)
     }
@@ -747,6 +786,7 @@ class KitRoutes @Inject constructor(
         const val ANSWER_MS = 8_000L
         const val LIST_MS = 15_000L
         const val IMPORT_MS = 10 * 60_000L
+        const val FIX_MS = 5_000L
 
         // EmgImu$GestureEvent's action and derived action, as Band.Gesture documents them.
         val SESSION_INPUTS = mapOf(

@@ -476,6 +476,8 @@
     <string name="kit_scope_maps">搜索你附近的地点（因此可知道你的位置），并在显示屏上显示地图和导航</string>
     <string name="kit_scope_name_launch">网页和应用</string>
     <string name="kit_scope_launch">在显示屏上打开任意网页或应用（相机应用除外）</string>
+    <string name="kit_scope_name_location">位置</string>
+    <string name="kit_scope_location">每次请求时获取手机所在位置：坐标和精度。不会持续跟踪你</string>
     <string name="kit_scope_voice">回答你向眼镜提出的、点名它的问题</string>
     <string name="kit_scope_assistant">为助手提供回答你时可用的工具</string>
     <string name="kit_scope_notify">在显示屏上显示通知</string>

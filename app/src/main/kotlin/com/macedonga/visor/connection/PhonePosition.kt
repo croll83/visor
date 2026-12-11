@@ -98,7 +98,8 @@ class PhonePosition @Inject constructor(@ApplicationContext private val context:
     /** Location is on in the phone's settings. */
     fun enabled(): Boolean = manager?.isLocationEnabled == true
 
-    private fun granted(): Boolean =
+    /** Visor may use the location, fine or coarse. */
+    fun granted(): Boolean =
         listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             .any { context.allows(it) }
 

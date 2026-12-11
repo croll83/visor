@@ -488,6 +488,8 @@
     <string name="kit_scope_maps">Search places near you, which tells where you are, and show the Display\'s map and directions</string>
     <string name="kit_scope_name_launch">Pages and apps</string>
     <string name="kit_scope_launch">Open any web page or app on the Display, except camera apps</string>
+    <string name="kit_scope_name_location">Location</string>
+    <string name="kit_scope_location">See where your phone is each time it asks: coordinates and accuracy. It does not follow you</string>
     <string name="kit_scope_voice">Answer the questions you ask the glasses that name it</string>
     <string name="kit_scope_assistant">Give the assistant tools it can use while it answers you</string>
     <string name="kit_scope_notify">Show notifications on the Display</string>

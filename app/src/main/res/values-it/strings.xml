@@ -486,6 +486,8 @@
     <string name="kit_scope_maps">Cercare luoghi vicino a te, quindi sapere dove sei, e mostrare la mappa e le indicazioni del Display</string>
     <string name="kit_scope_name_launch">Pagine e app</string>
     <string name="kit_scope_launch">Aprire qualsiasi pagina web o app sul Display, tranne le app della fotocamera</string>
+    <string name="kit_scope_name_location">Posizione</string>
+    <string name="kit_scope_location">Sapere dove si trova il telefono ogni volta che lo chiede: coordinate e precisione. Non ti segue</string>
     <string name="kit_scope_voice">Rispondere alle domande che fai agli occhiali e che la nominano</string>
     <string name="kit_scope_assistant">Dare all\'assistente strumenti da usare mentre ti risponde</string>
     <string name="kit_scope_notify">Mostrare notifiche sul Display</string>
