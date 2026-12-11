@@ -491,7 +491,7 @@
     <string name="kit_scope_state">Видеть, подключены ли очки, надеты ли они и сколько у них заряда</string>
     <string name="kit_scope_camera">Снимать фото и видео и копировать их на этот телефон</string>
     <string name="kit_scope_band">Получать жесты Neural Band и включать его вибрацию</string>
-    <string name="kit_scope_display">Показывать содержимое на дисплее и открывать его карты, маршруты, браузер и приложения</string>
+    <string name="kit_scope_display">Показывать текст на дисплее</string>
     <string name="kit_scope_name_state">Состояние</string>
     <string name="kit_scope_pairs">Видеть все ваши очки, настроенные в Visor, с их именами и видом, и выбирать, к какой паре подключается Visor</string>
     <string name="kit_scope_name_inputs">Касания и кнопки</string>
@@ -502,6 +502,10 @@
     <string name="kit_scope_name_camera">Камера</string>
     <string name="kit_scope_name_band">Neural Band</string>
     <string name="kit_scope_name_display">Дисплей</string>
+    <string name="kit_scope_name_maps">Карты и маршруты</string>
+    <string name="kit_scope_maps">Искать места рядом с вами, то есть знать, где вы находитесь, и показывать карту и маршруты на дисплее</string>
+    <string name="kit_scope_name_launch">Страницы и приложения</string>
+    <string name="kit_scope_launch">Открывать любую веб-страницу или приложение на дисплее, кроме приложений камеры</string>
     <string name="kit_scope_voice">Отвечать на вопросы очкам, в которых оно названо</string>
     <string name="kit_scope_assistant">Давать ассистенту инструменты, которыми он пользуется, отвечая вам</string>
     <string name="kit_scope_notify">Показывать уведомления на дисплее</string>

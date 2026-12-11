@@ -461,7 +461,7 @@
     <string name="kit_scope_state">查看眼镜是否已连接、是否佩戴及电量</string>
     <string name="kit_scope_camera">拍摄照片和视频，并复制到这部手机</string>
     <string name="kit_scope_band">读取 Neural Band 的手势并让它振动</string>
-    <string name="kit_scope_display">在显示屏上显示内容，并打开其地图、导航、浏览器和应用</string>
+    <string name="kit_scope_display">在显示屏上显示文字</string>
     <string name="kit_scope_name_state">状态</string>
     <string name="kit_scope_pairs">查看在 Visor 中设置的所有眼镜及其名称和外观，并选择 Visor 连接哪一副</string>
     <string name="kit_scope_name_inputs">触摸和按键</string>
@@ -472,6 +472,10 @@
     <string name="kit_scope_name_camera">相机</string>
     <string name="kit_scope_name_band">Neural Band</string>
     <string name="kit_scope_name_display">显示屏</string>
+    <string name="kit_scope_name_maps">地图和导航</string>
+    <string name="kit_scope_maps">搜索你附近的地点（因此可知道你的位置），并在显示屏上显示地图和导航</string>
+    <string name="kit_scope_name_launch">网页和应用</string>
+    <string name="kit_scope_launch">在显示屏上打开任意网页或应用（相机应用除外）</string>
     <string name="kit_scope_voice">回答你向眼镜提出的、点名它的问题</string>
     <string name="kit_scope_assistant">为助手提供回答你时可用的工具</string>
     <string name="kit_scope_notify">在显示屏上显示通知</string>

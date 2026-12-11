@@ -72,15 +72,14 @@ import com.macedonga.visor.kit.protocol.Methods
 import com.macedonga.visor.kit.protocol.MotionRequest
 import com.macedonga.visor.kit.protocol.MotionSample
 import com.macedonga.visor.kit.protocol.MotionSource
-import com.macedonga.visor.kit.protocol.PlaceSearch
 import com.macedonga.visor.kit.protocol.Quaternion
 import com.macedonga.visor.kit.protocol.RawMessage
 import com.macedonga.visor.kit.protocol.SpeakRequest
 import com.macedonga.visor.kit.protocol.ThermalLevel
 import com.macedonga.visor.kit.protocol.Topics
-import com.macedonga.visor.kit.protocol.TravelMode
 import com.macedonga.visor.kit.protocol.Vector3
 import com.macedonga.visor.kit.protocol.VideoKind
+import com.macedonga.visor.kit.protocol.camera
 import com.macedonga.visor.kit.protocol.problem
 import com.macedonga.visor.kit.server.Caller
 import com.macedonga.visor.kit.server.Routes
@@ -256,36 +255,34 @@ class KitRoutes @Inject constructor(
         answer(Methods.DISPLAY_CARDS_REMOVE) { caller, removal -> briefing.remove(caller.packageName, removal.id) }
         // The Display's own tools, as its assistant calls them (ev311 tools/call), with the glasses' names for them.
         answer(Methods.DISPLAY_PLACES_SEARCH) { _, search ->
-            if (search.maxResults !in 1..PlaceSearch.MAX_RESULTS) {
-                throw KitException(ErrorCode.INVALID_PARAMS, "maxResults must be 1 to ${PlaceSearch.MAX_RESULTS}.")
-            }
-            displayTool("searchPlaces", JSONObject().put("query", filled(search.query, "query")).put("maxResults", search.maxResults))
+            checked(search.problem())
+            displayTool("searchPlaces", JSONObject().put("query", search.query.trim()).put("maxResults", search.maxResults))
         }
-        answer(Methods.DISPLAY_MAP_SHOW) { _, map -> displayTool("openMap", JSONObject().put("query", filled(map.query, "query"))) }
+        answer(Methods.DISPLAY_MAP_SHOW) { _, map ->
+            checked(map.problem())
+            displayTool("openMap", JSONObject().put("query", map.query.trim()))
+        }
         answer(Methods.DISPLAY_NAVIGATION_START) { _, route ->
-            if (route.latitude !in -90.0..90.0 || route.longitude !in -180.0..180.0) {
-                throw KitException(ErrorCode.INVALID_PARAMS, "latitude must be -90 to 90 and longitude -180 to 180.")
-            }
-            // Models write the glasses' own WALKING as often as the kit's walking.
-            val mode = TravelMode(route.travelMode.id.lowercase()).takeIf { it in TRAVEL_MODES }
-                ?: throw KitException(ErrorCode.INVALID_PARAMS, "travelMode must be one of ${TRAVEL_MODES.joinToString()}.")
+            checked(route.problem())
             displayTool(
                 "navigateTo",
                 JSONObject().put("latitude", route.latitude).put("longitude", route.longitude)
-                    .put("destinationName", filled(route.destinationName, "destinationName")).put("travelMode", mode.id.uppercase()),
+                    .put("destinationName", route.destinationName.trim()).put("travelMode", route.travelMode.id.uppercase()),
             )
         }
         answer(Methods.DISPLAY_NAVIGATION_STOP) { _, _ -> displayTool("stopNavigation") }
         answer(Methods.DISPLAY_NAVIGATION_STATUS) { _, _ -> displayTool("getNavStatus") }
         answer(Methods.DISPLAY_NAVIGATION_NEXT) { _, _ -> displayTool("getNextManeuver") }
         answer(Methods.DISPLAY_BROWSER_OPEN) { _, page ->
-            val url = page.url.trim()
-            if (!url.startsWith("https://", ignoreCase = true) && !url.startsWith("http://", ignoreCase = true)) {
-                throw KitException(ErrorCode.INVALID_PARAMS, "url must be an http or https address.")
-            }
-            displayTool("openUrl", JSONObject().put("url", url))
+            checked(page.problem())
+            displayTool("openUrl", JSONObject().put("url", page.url.trim()))
         }
-        answer(Methods.DISPLAY_APPS_START) { _, app -> displayTool("startApp", JSONObject().put("packageName", filled(app.packageName, "packageName"))) }
+        answer(Methods.DISPLAY_APPS_START) { _, app ->
+            checked(app.problem())
+            // The camera stays with the camera scope: launch must not open it.
+            if (app.camera()) throw KitException(ErrorCode.REFUSED, "Visor does not open camera apps.", reason = "camera")
+            displayTool("startApp", JSONObject().put("packageName", app.packageName.trim()))
+        }
         stream(Topics.DISPLAY_LAYOUT_CLICKS) { caller, _ -> toolkit.clicks(caller.packageName) }
         stream(Topics.DISPLAY_CARDS_CLICKS) { caller, _ ->
             briefing.clicks.filter { it.card.app == caller.packageName }.map { CardClick(it.card.id, it.id, it.time) }
@@ -575,19 +572,20 @@ class KitRoutes @Inject constructor(
         } catch (e: DisplayToolException) {
             val why = e.message.orEmpty()
             throw when (e.problem) {
-                DisplayToolProblem.NOT_DISPLAY -> KitException(ErrorCode.UNSUPPORTED, why)
                 DisplayToolProblem.NOT_OFFERED -> KitException(ErrorCode.UNSUPPORTED, why, reason = "not_offered")
-                DisplayToolProblem.ASSISTANT_OFF -> KitException(ErrorCode.NOT_CONNECTED, why, reason = "assistant_off")
+                DisplayToolProblem.ASSISTANT_OFF -> KitException(ErrorCode.FAILED, why, reason = "assistant_off")
+                DisplayToolProblem.NOT_LISTED -> KitException(ErrorCode.FAILED, why, reason = "not_listed")
                 DisplayToolProblem.NOT_CONNECTED -> KitException(ErrorCode.NOT_CONNECTED, why)
-                DisplayToolProblem.NOT_LISTED, DisplayToolProblem.NO_ANSWER -> KitException(ErrorCode.TIMEOUT, why)
+                DisplayToolProblem.NO_ANSWER -> KitException(ErrorCode.TIMEOUT, why)
             }
         }
         if (result.isError) throw KitException(ErrorCode.REFUSED, result.text, reason = "tool_error")
         return DisplayToolResult(result.text)
     }
 
-    private fun filled(value: String, name: String): String =
-        value.trim().ifEmpty { throw KitException(ErrorCode.INVALID_PARAMS, "$name must not be empty.") }
+    private fun checked(problem: String?) {
+        if (problem != null) throw KitException(ErrorCode.INVALID_PARAMS, problem)
+    }
 
     /** The band Visor holds, or else the one the Display reports it holds, with the battery it reports. */
     private fun bandStatus(state: BandState): BandStatus {
@@ -743,7 +741,6 @@ class KitRoutes @Inject constructor(
         // A raw message there can lock the pair out: identity and ownership (36), the link's authentication (54
         // AirShield, 79 constellation), and firmware updates (29).
         val KEPT_SERVICES = setOf(ServiceId.IDENTITY.value, 54, 79, 29)
-        val TRAVEL_MODES = listOf(TravelMode.WALKING, TravelMode.DRIVING, TravelMode.BICYCLING, TravelMode.TRANSIT)
         const val WAKE_MS = 20_000L
         const val SWITCH_MS = 5_000L
         const val READ_MS = 3_000L

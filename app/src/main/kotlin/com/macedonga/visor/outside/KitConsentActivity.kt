@@ -96,7 +96,7 @@ class KitConsentActivity : ComponentActivity() {
 
     companion object {
         /** The scopes this Visor grants, in the order the screen lists them. */
-        val KNOWN = listOf(Scope.STATE, Scope.PAIRS, Scope.INPUTS, Scope.MOTION, Scope.MICROPHONE, Scope.CAMERA, Scope.BAND, Scope.DISPLAY, Scope.VOICE, Scope.ASSISTANT, Scope.NOTIFY, Scope.SETTINGS, Scope.CONVERSATIONS, Scope.RAW)
+        val KNOWN = listOf(Scope.STATE, Scope.PAIRS, Scope.INPUTS, Scope.MOTION, Scope.MICROPHONE, Scope.CAMERA, Scope.BAND, Scope.DISPLAY, Scope.MAPS, Scope.LAUNCH, Scope.VOICE, Scope.ASSISTANT, Scope.NOTIFY, Scope.SETTINGS, Scope.CONVERSATIONS, Scope.RAW)
 
         val SCOPE_NAME = mapOf(
             Scope.STATE to R.string.kit_scope_name_state,
@@ -107,6 +107,8 @@ class KitConsentActivity : ComponentActivity() {
             Scope.CAMERA to R.string.kit_scope_name_camera,
             Scope.BAND to R.string.kit_scope_name_band,
             Scope.DISPLAY to R.string.kit_scope_name_display,
+            Scope.MAPS to R.string.kit_scope_name_maps,
+            Scope.LAUNCH to R.string.kit_scope_name_launch,
             Scope.VOICE to R.string.kit_scope_name_voice,
             Scope.ASSISTANT to R.string.kit_scope_name_assistant,
             Scope.NOTIFY to R.string.kit_scope_name_notify,
@@ -124,6 +126,8 @@ class KitConsentActivity : ComponentActivity() {
             Scope.CAMERA to R.string.kit_scope_camera,
             Scope.BAND to R.string.kit_scope_band,
             Scope.DISPLAY to R.string.kit_scope_display,
+            Scope.MAPS to R.string.kit_scope_maps,
+            Scope.LAUNCH to R.string.kit_scope_launch,
             Scope.VOICE to R.string.kit_scope_voice,
             Scope.ASSISTANT to R.string.kit_scope_assistant,
             Scope.NOTIFY to R.string.kit_scope_notify,

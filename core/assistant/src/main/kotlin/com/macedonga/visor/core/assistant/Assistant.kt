@@ -500,10 +500,12 @@ class Assistant(
         val described = ConcurrentHashMap<String, ToolDescription>()
         @Volatile var describeAgainAt = 0L
         // The tools the Display named on its last turn that named any (ev57 field 54), null before one: Live AI's
-        // interaction names none. The known tools its tools/list gave, and when to ask it again after no answer.
+        // interaction names none. The known tools its tools/list gave, and when Live AI and the VDK may each ask it
+        // again after no answer: a VDK call while the glasses are idle must not leave Live AI without tools.
         @Volatile var advertised: List<String>? = null
         @Volatile var listed: List<String>? = null
         @Volatile var liveDescribeAgainAt = 0L
+        @Volatile var kitListAgainAt = 0L
         // While a set phrase's IN:START_LIVE_AI waits on the Display, so a second one is not sent.
         val liveAiAsked = AtomicBoolean()
         // The Display's interactions for questions typed in the app, to the app's turn for each.
@@ -1325,17 +1327,18 @@ class Assistant(
      */
     private suspend fun liveToolbox(l: Link): GlassesToolbox? {
         if (!display()) return null
-        if (l.advertised == null) listedTools(l).takeIf { it.isNotEmpty() }?.let { if (l.advertised == null) l.advertised = it }
+        if (l.advertised == null) listedTools(l, kit = false).takeIf { it.isNotEmpty() }?.let { if (l.advertised == null) l.advertised = it }
         return glassesToolbox(l.advertised.orEmpty(), { full, input -> glassesCall(l, full, input) }, { names -> describeTools(l, names) })
     }
 
     /**
      * The tools Visor knows in the glasses' tools/list, without the camera: asked once a link, and not again for a minute
-     * after an ask they did not answer. The runtime lists more than Meta's server names in field 54.
+     * after an ask they did not answer, counted apart for Live AI and for the VDK ([kit]). The runtime lists more than
+     * Meta's server names in field 54.
      */
-    private suspend fun listedTools(l: Link): List<String> {
+    private suspend fun listedTools(l: Link, kit: Boolean): List<String> {
         l.listed?.let { return it }
-        if (System.currentTimeMillis() < l.liveDescribeAgainAt) return emptyList()
+        if (System.currentTimeMillis() < if (kit) l.kitListAgainAt else l.liveDescribeAgainAt) return emptyList()
         // Without the tools the caller still runs: a link gone here is not its failure.
         val json = try {
             mcp(l, "tools/list", JSONObject(), LIVE_DESCRIBE_WAIT_MS)
@@ -1345,7 +1348,8 @@ class Assistant(
             null
         }
         val names = json?.let(::liveToolNames).orEmpty()
-        if (names.isEmpty()) l.liveDescribeAgainAt = System.currentTimeMillis() + DESCRIBE_RETRY_MS else l.listed = names
+        val again = System.currentTimeMillis() + DESCRIBE_RETRY_MS
+        if (names.isNotEmpty()) l.listed = names else if (kit) l.kitListAgainAt = again else l.liveDescribeAgainAt = again
         say("The glasses listed ${names.size} tools Visor knows")
         return names
     }
@@ -1354,21 +1358,22 @@ class Assistant(
      * Runs the Display's own tool [method] (the last part of its name, such as navigateTo) with [input], for the VDK,
      * outside any turn. Its full name comes from the last turn's field 54 or, without it there, the glasses' tools/list.
      * ev311 names no interaction, unlike ev380, so nothing on the wire ties a call to a turn; whether the glasses'
-     * runtime answers one while no question or Live AI is open is not yet seen on a Display. Throws
-     * [DisplayToolException] when it cannot run; a tool's own failure is a result with isError.
+     * runtime answers one while no question or Live AI is open is not yet seen on a Display. The caller checks that
+     * the glasses have a display. Throws [DisplayToolException] when it cannot run; a tool's own failure is a result
+     * with isError.
      */
     suspend fun runDisplayTool(method: String, input: JSONObject): ToolResult {
-        if (!display()) throw DisplayToolException(DisplayToolProblem.NOT_DISPLAY, "These glasses have no display.")
         if (!store.config.value.enabled) {
             throw DisplayToolException(DisplayToolProblem.ASSISTANT_OFF, "Visor's assistant is off, and the Display's tools run through it.")
         }
-        val l = link?.takeIf { it.m0 != null }
-            ?: throw DisplayToolException(DisplayToolProblem.NOT_CONNECTED, "The glasses' assistant is not connected.")
+        fun gone() = DisplayToolException(DisplayToolProblem.NOT_CONNECTED, "The glasses' assistant is not connected.")
+        val l = link?.takeIf { it.m0 != null } ?: throw gone()
         fun named(names: List<String>?) = names?.firstOrNull { it.substringAfterLast('.') == method }
-        val full = named(liveToolbox(l)?.tools?.map { it.full }) ?: named(listedTools(l)) ?: throw if (l.listed == null) {
+        val full = named(l.advertised) ?: named(listedTools(l, kit = true)) ?: throw if (l.listed == null) {
             DisplayToolException(
                 DisplayToolProblem.NOT_LISTED,
-                "The glasses did not list their tools. They may list them only while a question or Live AI is open.",
+                "The glasses did not list their tools. They may list them only while a question or Live AI is open; " +
+                    "Visor asks again a minute later.",
             )
         } else {
             DisplayToolException(DisplayToolProblem.NOT_OFFERED, "The glasses offer no $method tool.")
@@ -1381,6 +1386,8 @@ class Assistant(
             throw DisplayToolException(DisplayToolProblem.NOT_CONNECTED, "The call did not reach the glasses: ${e.message}")
         }
         say(if (json == null) "VDK: the glasses did not answer $full" else "VDK: the glasses answered $full")
+        // mcp() gives null also when the link went before the call was sent.
+        if (json == null && l.m0 == null) throw gone()
         return glassesResult(json ?: throw DisplayToolException(DisplayToolProblem.NO_ANSWER, "The glasses did not answer $method."))
     }
 

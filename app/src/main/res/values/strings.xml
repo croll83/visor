@@ -473,7 +473,7 @@
     <string name="kit_scope_state">See whether the glasses are connected, worn and charged</string>
     <string name="kit_scope_camera">Take photos and videos, and copy them to this phone</string>
     <string name="kit_scope_band">Read the Neural Band\'s gestures and make it vibrate</string>
-    <string name="kit_scope_display">Show things on the Display, and open its maps, directions, browser and apps</string>
+    <string name="kit_scope_display">Show text on the Display</string>
     <string name="kit_scope_name_state">Status</string>
     <string name="kit_scope_pairs">See all your glasses set up in Visor, with their names and looks, and choose which pair Visor connects to</string>
     <string name="kit_scope_name_inputs">Touch and buttons</string>
@@ -484,6 +484,10 @@
     <string name="kit_scope_name_camera">Camera</string>
     <string name="kit_scope_name_band">Neural Band</string>
     <string name="kit_scope_name_display">Display</string>
+    <string name="kit_scope_name_maps">Maps and directions</string>
+    <string name="kit_scope_maps">Search places near you, which tells where you are, and show the Display\'s map and directions</string>
+    <string name="kit_scope_name_launch">Pages and apps</string>
+    <string name="kit_scope_launch">Open any web page or app on the Display, except camera apps</string>
     <string name="kit_scope_voice">Answer the questions you ask the glasses that name it</string>
     <string name="kit_scope_assistant">Give the assistant tools it can use while it answers you</string>
     <string name="kit_scope_notify">Show notifications on the Display</string>
