@@ -468,7 +468,7 @@
     <string name="kit_scope_state">Ver si las gafas están conectadas, puestas y cargadas</string>
     <string name="kit_scope_camera">Hacer fotos y vídeos, y copiarlos a este móvil</string>
     <string name="kit_scope_band">Leer los gestos de la Neural Band y hacerla vibrar</string>
-    <string name="kit_scope_display">Mostrar texto en la Display</string>
+    <string name="kit_scope_display">Mostrar contenido en la Display y abrir sus mapas, indicaciones, navegador y apps</string>
     <string name="kit_scope_name_state">Estado</string>
     <string name="kit_scope_pairs">Ver todas tus gafas configuradas en Visor, con sus nombres y aspecto, y elegir a cuáles se conecta Visor</string>
     <string name="kit_scope_name_inputs">Tacto y botones</string>

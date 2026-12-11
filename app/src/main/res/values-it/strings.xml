@@ -471,7 +471,7 @@
     <string name="kit_scope_state">Sapere se gli occhiali sono connessi, indossati e carichi</string>
     <string name="kit_scope_camera">Scattare foto e video e copiarli su questo telefono</string>
     <string name="kit_scope_band">Leggere i gesti del Neural Band e farlo vibrare</string>
-    <string name="kit_scope_display">Mostrare testo sul Display</string>
+    <string name="kit_scope_display">Mostrare contenuti sul Display e aprire le sue mappe, le indicazioni, il browser e le app</string>
     <string name="kit_scope_name_state">Stato</string>
     <string name="kit_scope_pairs">Vedere tutti i tuoi occhiali configurati in Visor, con nomi e aspetto, e scegliere a quale paio si collega Visor</string>
     <string name="kit_scope_name_inputs">Tocchi e tasti</string>

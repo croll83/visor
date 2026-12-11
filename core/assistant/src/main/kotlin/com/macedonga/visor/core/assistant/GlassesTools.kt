@@ -16,6 +16,11 @@ import org.json.JSONObject
  */
 class GlassesTool(val short: String, val full: String, val help: String, val schema: JSONObject, val generic: Boolean = false)
 
+/** Why [Assistant.runDisplayTool] could not run one of the Display's tools. */
+enum class DisplayToolProblem { NOT_DISPLAY, ASSISTANT_OFF, NOT_CONNECTED, NOT_LISTED, NOT_OFFERED, NO_ANSWER }
+
+class DisplayToolException(val problem: DisplayToolProblem, message: String) : Exception(message)
+
 /** A tool's help and input schema as the glasses describe it, on MCP tools/list. */
 class ToolDescription(val help: String, val schema: JSONObject)
 
